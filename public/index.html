@@ -47,30 +47,17 @@
 <section>
   <button class="plain back" type="button" data-home>← 레시피북</button>
   <h1>레시피 추가</h1>
-  <p>캡처를 올리거나 텍스트를 붙여넣으세요. 캡처 분석에는 Google Gemini를 사용해요.</p>
-  <form class="panel stack narrow" id="source-form">
-    <label>캡처 이미지<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
-    <label>레시피 텍스트<textarea name="text" rows="7" maxlength="20000" placeholder="요리 이름, 재료, 조리 순서가 담긴 텍스트"></textarea></label>
-    <div class="actions"><button type="submit">초안 만들기</button><button class="plain" type="button" id="manual">직접 작성</button></div>
+  <p>요리 이름과 재료를 적고, 조리 순서를 한 단계씩 입력하세요.</p>
+  <form class="panel stack" id="recipe-form">
+    <label>요리 이름<input name="title" maxlength="120" required></label>
+    <label>재료와 분량<textarea name="ingredients" rows="4" placeholder="한 줄에 재료 하나씩"></textarea></label>
+    <fieldset class="recipe-steps">
+      <legend>조리 순서</legend>
+      <div class="stack" id="step-fields"></div>
+      <button class="plain" id="add-step" type="button">+ 단계 추가</button>
+    </fieldset>
+    <button type="submit">레시피 저장</button>
   </form>
-</section>
-</template>
-
-<template id="review-template">
-<section>
-  <button class="plain back" type="button" data-home>← 레시피북</button>
-  <h1>레시피 초안 검토</h1><p>원본과 비교해 내용을 고친 뒤 저장하세요.</p>
-  <div class="layout review">
-    <aside class="panel" id="source-panel"><h2>원본</h2><div id="source"></div></aside>
-    <form class="panel stack" id="review-form">
-      <h2>레시피 초안</h2>
-      <label>요리 이름<input name="title" maxlength="120" required></label>
-      <label>재료와 분량<textarea name="ingredients" rows="5" placeholder="한 줄에 재료 하나씩"></textarea></label>
-      <ul id="warnings"></ul>
-      <label>조리 순서<textarea name="steps" rows="5" placeholder="한 줄에 단계 하나씩"></textarea></label>
-      <div class="actions"><button type="submit">레시피 저장</button></div>
-    </form>
-  </div>
 </section>
 </template>
 

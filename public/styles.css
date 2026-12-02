@@ -38,10 +38,6 @@ textarea {resize:vertical}
 .card:hover {border-color:var(--green)}
 .card strong {font-size:19px;overflow-wrap:anywhere}
 .badge {background:var(--soft);color:var(--green);width:max-content;border-radius:999px;padding:4px 10px;font-size:13px}
-#source {white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
-#source img {display:block;max-width:100%;border-radius:8px}
-#warnings:not(:empty) {background:#fcf0d8;color:#784713;padding:12px 12px 12px 32px}
-#warnings {margin:0;border-radius:8px}
 li {overflow-wrap:anywhere}
 #notice:not(:empty) {position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(calc(var(--app-width) - 32px),calc(100% - 32px));padding:12px 18px;border-radius:10px;background:#263c30;color:white;box-shadow:0 4px 20px #0002}
 [hidden] {display:none!important}
@@ -61,3 +57,10 @@ select {font:inherit;padding:10px;border:1px solid #bfc9bb;border-radius:8px;bac
 .bottom-nav button[aria-busy="true"] {opacity:.65}
 .has-bottom-nav main {padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .has-bottom-nav #notice:not(:empty) {bottom:calc(76px + env(safe-area-inset-bottom));z-index:3}
+
+.recipe-steps {margin:0;padding:0;border:0;min-width:0}
+.recipe-steps legend {padding:0;margin-bottom:8px;font-weight:700}
+.step-field {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.step-field label {grid-column:1/-1;grid-row:1}
+.step-field button {grid-column:2;grid-row:1;justify-self:end;padding-block:0}
+.step-field label span {padding-inline-end:36px}

@@ -8,7 +8,6 @@ const navButtons = [...navigation.querySelectorAll('button')];
 let viewVersion = 0;
 let book;
 let pending;
-let source = {};
 let upgradeId;
 let noticeTimer;
 let sessionVersion = 0;
@@ -44,7 +43,7 @@ async function act(button, work) {
 
 function view(name) {
   viewVersion++;
-  const current = {book:'book',recipe:'book',add:'add',review:'add',collection:'collection',dish:'collection'}[name];
+  const current = {book:'book',recipe:'book',add:'add',collection:'collection',dish:'collection'}[name];
   navigation.hidden = !book || !current;
   document.body.classList.toggle('has-bottom-nav', !navigation.hidden);
   for (const button of navButtons) {
@@ -116,7 +115,7 @@ function showBook() {
   }));
   const add = select('#new');
   add.textContent = pending ? '초안 이어서 작성' : '레시피 추가';
-  add.addEventListener('click', () => pending ? showReview() : showAdd());
+  add.addEventListener('click', showAdd);
   const grid = select('#cards');
   if (!book.recipes.length) {
     const empty = document.createElement('p');
@@ -152,39 +151,91 @@ function readImage(file) {
 
 function showAdd() {
   view('add');
-  const form = select('#source-form');
-  const manual = select('#manual');
+  const form = select('#recipe-form');
+  const fields = form.elements;
+  const container = select('#step-fields');
+  const addStep = select('#add-step');
   const submit = select('[type=submit]',form);
-  const readSource = async () => {
-    const file = form.elements.image.files[0];
-    const text = form.elements.text.value.trim();
-    if (file && text) throw new Error('캡처 이미지와 텍스트 중 하나를 선택해 주세요.');
-    return file ? {image:await readImage(file)} : {text};
-  };
-  const start = draft => {
-    pending = {title:'',ingredients:[],steps:[],warnings:[],...draft,requestId:crypto.randomUUID()};
-    showReview();
-  };
+  fields.title.value = pending?.title ?? '';
+  fields.ingredients.value = pending?.ingredients ?? '';
+
+  function remember() {
+    pending = {
+      requestId:pending?.requestId ?? crypto.randomUUID(),
+      title:fields.title.value,
+      ingredients:fields.ingredients.value,
+      steps:[...container.querySelectorAll('textarea')].map(field => field.value),
+    };
+  }
+
+  function numberSteps() {
+    const rows = [...container.children];
+    rows.forEach((row,index) => {
+      const number = index+1;
+      select('label span',row).textContent = number+'단계';
+      const remove = select('button',row);
+      remove.setAttribute('aria-label',number+'단계 삭제');
+      remove.hidden = rows.length === 1;
+    });
+    addStep.disabled = rows.length >= 100;
+  }
+
+  function appendStep(value = '') {
+    const row = document.createElement('div');
+    const label = document.createElement('label');
+    const number = document.createElement('span');
+    const input = document.createElement('textarea');
+    const remove = document.createElement('button');
+    row.className = 'step-field';
+    input.rows = 2;
+    input.maxLength = 2000;
+    input.required = true;
+    input.value = value;
+    label.append(number,input);
+    remove.type = 'button';
+    remove.className = 'plain';
+    remove.textContent = '삭제';
+    remove.addEventListener('click', () => {
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      numberSteps();
+      remember();
+      next?.querySelector('textarea').focus();
+    });
+    row.append(label,remove);
+    container.append(row);
+    return input;
+  }
+
+  for (const step of pending?.steps ?? ['']) appendStep(step);
+  numberSteps();
+  addStep.addEventListener('click', () => {
+    const field = appendStep();
+    numberSteps();
+    remember();
+    field.focus();
+  });
+  form.addEventListener('input', remember);
   form.addEventListener('submit', event => {
     event.preventDefault();
+    remember();
+    if (!pending.title.trim() || pending.steps.some(step => !step.trim())) {
+      tell('요리 이름과 모든 조리 단계에 내용을 입력해 주세요.');
+      return;
+    }
     act(submit, async () => {
-      manual.disabled = true;
-      try {
-        const input = await readSource();
-        if (!input.image && !input.text) throw new Error('캡처를 올리거나 레시피 텍스트를 입력해 주세요.');
-        const draft = await api('extract',input);
-        if (!form.isConnected) return;
-        source = input;
-        start(draft);
-      } finally { manual.disabled = false; }
+      const version = sessionVersion;
+      const draft = pending;
+      const ingredients = draft.ingredients.split('\n').map(line => line.trim()).filter(Boolean);
+      const recipe = await api('recipes',{...draft,ingredients});
+      if (version !== sessionVersion) return;
+      if (pending?.requestId === draft.requestId) pending = undefined;
+      book.recipes = [recipe,...book.recipes.filter(item => item.id !== recipe.id)];
+      if (form.isConnected) showRecipe(recipe);
+      else if (select('#cards')) showBook();
+      tell('레시피를 저장했어요.');
     });
   });
-  manual.addEventListener('click', () => act(manual, async () => {
-    const input = await readSource();
-    if (!form.isConnected) return;
-    source = input;
-    start({});
-  }));
 }
 
 function list(target, values) {
@@ -193,45 +244,6 @@ function list(target, values) {
     item.textContent = value;
     target.append(item);
   }
-}
-
-function showReview() {
-  view('review');
-  const original = select('#source');
-  if (source.image) {
-    const image = document.createElement('img');
-    image.alt = '업로드한 레시피 캡처';
-    image.src = source.image;
-    original.append(image);
-  } else if (source.text) original.textContent = source.text;
-  else select('#source-panel').hidden = true;
-  const form = select('#review-form');
-  const fields = form.elements;
-  fields.title.value = pending.title;
-  fields.ingredients.value = pending.ingredients.join('\n');
-  fields.steps.value = pending.steps.join('\n');
-  list(select('#warnings'),pending.warnings);
-  const lines = value => value.split('\n').map(line => line.trim()).filter(Boolean);
-  form.addEventListener('input', () => {
-    pending = {...pending,title:fields.title.value,ingredients:lines(fields.ingredients.value),steps:lines(fields.steps.value)};
-  });
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    act(select('[type=submit]',form), async () => {
-      const version = sessionVersion;
-      const draft = pending;
-      const recipe = await api('recipes',draft);
-      if (version !== sessionVersion) return;
-      if (pending?.requestId === draft.requestId) {
-        pending = undefined;
-        source = {};
-      }
-      book.recipes = [recipe,...book.recipes.filter(item => item.id !== recipe.id)];
-      if (form.isConnected) showRecipe(recipe);
-      else if (select('#cards')) showBook();
-      tell('레시피를 저장했어요.');
-    });
-  });
 }
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium'});
@@ -379,8 +391,7 @@ for (const button of navButtons) {
   button.addEventListener('click', () => {
     if (button.dataset.nav === 'book') showBook();
     if (button.dataset.nav === 'add' && !button.hasAttribute('aria-current')) {
-      if (pending) showReview();
-      else showAdd();
+      showAdd();
     }
     if (button.dataset.nav === 'collection') act(button, openCollection);
   });
@@ -392,7 +403,6 @@ logout.addEventListener('click', () => act(logout, async () => {
   await api('logout',{});
   sessionVersion++;
   book = pending = upgradeId = undefined;
-  source = {};
   showAuth();
 }));
 
