@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나의 레시피북</title>
 <link rel="stylesheet" href="/styles.css">
 <script type="module" src="/app.js"></script>
@@ -10,6 +10,11 @@
 <body>
 <header><div class="nav"><button class="brand" id="home" type="button">나의 레시피북</button><button class="plain" type="button" id="claim" hidden>계정 만들기</button><button class="plain" type="button" id="logout" hidden>로그아웃</button></div></header>
 <main id="main" aria-busy="true"></main>
+<nav class="bottom-nav" aria-label="주 메뉴" hidden>
+  <button type="button" data-nav="book">레시피북</button>
+  <button type="button" data-nav="add">레시피 추가</button>
+  <button type="button" data-nav="collection">도감</button>
+</nav>
 <div id="notice" role="status"></div>
 
 <template id="auth-template">
@@ -34,7 +39,6 @@
     <div><span>내 포인트</span><strong id="points"></strong></div>
     <div><span id="upgrade-hint"></span><button id="upgrade" type="button">업그레이드</button></div>
   </div>
-  <div class="actions collection-link"><button id="open-collection" type="button">요리 도감 열기</button></div>
   <div id="cards" class="cards"></div>
 </section>
 </template>

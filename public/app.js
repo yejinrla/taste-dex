@@ -3,6 +3,9 @@ const main = select('#main');
 const notice = select('#notice');
 const logout = select('#logout');
 const claim = select('#claim');
+const navigation = select('.bottom-nav');
+const navButtons = [...navigation.querySelectorAll('button')];
+let viewVersion = 0;
 let book;
 let pending;
 let source = {};
@@ -40,6 +43,15 @@ async function act(button, work) {
 }
 
 function view(name) {
+  viewVersion++;
+  const current = {book:'book',recipe:'book',add:'add',review:'add',collection:'collection',dish:'collection'}[name];
+  navigation.hidden = !book || !current;
+  document.body.classList.toggle('has-bottom-nav', !navigation.hidden);
+  for (const button of navButtons) {
+    if (button.dataset.nav === current) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  window.scrollTo(0,0);
   main.replaceChildren(select('#'+name+'-template').content.cloneNode(true));
   main.removeAttribute('aria-busy');
   logout.hidden = !book || book.guest;
@@ -102,8 +114,6 @@ function showBook() {
     if (upgrade.isConnected) showBook();
     tell('저장 칸이 5개 늘어났어요.');
   }));
-  const open = select('#open-collection');
-  open.addEventListener('click', () => act(open, openCollection));
   const add = select('#new');
   add.textContent = pending ? '초안 이어서 작성' : '레시피 추가';
   add.addEventListener('click', () => pending ? showReview() : showAdd());
@@ -235,8 +245,9 @@ function mastery(count) {
 
 async function openCollection() {
   const version = sessionVersion;
+  const screen = viewVersion;
   const dishes = await api('collection');
-  if (version === sessionVersion) showCollection(dishes);
+  if (version === sessionVersion && screen === viewVersion) showCollection(dishes);
 }
 
 function showCollection(dishes) {
@@ -361,6 +372,17 @@ function showRecipe(recipe) {
       else if (select('#cards')) showBook();
       tell(awarded ? '요리 인증 완료 · +'+awarded+'P' : '이미 인증한 요리예요.');
     });
+  });
+}
+
+for (const button of navButtons) {
+  button.addEventListener('click', () => {
+    if (button.dataset.nav === 'book') showBook();
+    if (button.dataset.nav === 'add' && !button.hasAttribute('aria-current')) {
+      if (pending) showReview();
+      else showAdd();
+    }
+    if (button.dataset.nav === 'collection') act(button, openCollection);
   });
 }
 

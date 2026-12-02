@@ -47,7 +47,6 @@ li {overflow-wrap:anywhere}
 [hidden] {display:none!important}
 .confirm {display:flex;align-items:center;gap:8px}
 .confirm input {width:auto}
-.collection-link {margin-bottom:16px}
 .collection-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:20px 0}
 select {font:inherit;padding:10px;border:1px solid #bfc9bb;border-radius:8px;background:white;color:var(--ink);width:100%}
 #discovery-progress {width:100%;accent-color:var(--green)}
@@ -55,3 +54,10 @@ select {font:inherit;padding:10px;border:1px solid #bfc9bb;border-radius:8px;bac
 .dish-card {background:#fffaf0}
 .dish-icon {font-size:42px;line-height:1.25}
 .dish-icon.locked {filter:brightness(0);opacity:.35}
+
+.bottom-nav {position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,var(--app-width));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:var(--white);border-top:1px solid var(--line)}
+.bottom-nav button {min-height:48px;padding:6px 4px;background:transparent;color:var(--muted);font-size:14px;line-height:1.2}
+.bottom-nav button[aria-current="page"] {background:var(--soft);color:var(--green)}
+.bottom-nav button[aria-busy="true"] {opacity:.65}
+.has-bottom-nav main {padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.has-bottom-nav #notice:not(:empty) {bottom:calc(76px + env(safe-area-inset-bottom));z-index:3}
