@@ -20,7 +20,9 @@ async function api(path, body) {
   const response = await fetch('/api/' + path, body === undefined ? {} : {
     method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body),
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => {
+    throw Object.assign(new Error('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'), {status:response.status});
+  });
   if (!response.ok) throw Object.assign(new Error(data.error), {status:response.status});
   return data;
 }

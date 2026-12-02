@@ -14,6 +14,15 @@ const assets = new Map([['/',['index.html','text/html']], ['/app.js',['app.js','
 
 async function body(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') fail(415, '요청 형식을 확인해 주세요.');
+  if (req.body !== undefined) {
+    let value = req.body;
+    if (Buffer.isBuffer(value)) value = value.toString('utf8');
+    if (typeof value === 'string') {
+      try { value = JSON.parse(value); } catch { fail(400,'입력 내용을 확인해 주세요.'); }
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400,'입력 내용을 확인해 주세요.');
+    return value;
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of req.iterator({destroyOnReturn:false})) {
@@ -56,8 +65,7 @@ function recipeDraft(data) {
   return {title, ingredients:data.ingredients.map(line => line.trim()), steps:data.steps.map(line => line.trim())};
 }
 
-export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqlite'} = {}) {
-  const store = openStore(database);
+export function createHandler(store) {
   const attempts = new Map();
   const limited = key => {
     const now = Date.now();
@@ -74,7 +82,7 @@ export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqli
       fail(502, '사진이나 텍스트를 분석하지 못했어요. 다시 시도해 주세요.');
     }
   }
-  const server = createServer(async (req, res) => {
+  return async (req, res) => {
     res.setHeader('x-content-type-options','nosniff');
     res.setHeader('cache-control','no-store');
     res.setHeader('content-security-policy',"default-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-ancestors 'self' https://chatgpt.com https://*.chatgpt.com https://*.preview.chatgpt.site");
@@ -93,21 +101,21 @@ export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqli
       if (!pathname.startsWith('/api/')) return send({error:'페이지를 찾을 수 없어요.'},404);
       if (req.method === 'POST' && req.headers['sec-fetch-site'] === 'cross-site') fail(403,'접근이 제한됐어요.');
       const token = /(?:^|;\s*)recipe_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-      const account = token && store.sessionAccount(hash(token));
+      const account = token && await store.sessionAccount(hash(token));
       const secure = req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
       const cookie = (value, age) => res.setHeader('set-cookie', 'recipe_session='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+secure);
-      const startSession = id => {
-        if (token) store.removeSession(hash(token));
+      const startSession = async id => {
+        if (token) await store.removeSession(hash(token));
         const next = randomBytes(32).toString('hex');
-        store.addSession(hash(next),id,Date.now()+1000*sessionAge);
+        await store.addSession(hash(next),id,Date.now()+1000*sessionAge);
         cookie(next,sessionAge);
-        return send(store.book(id));
+        return send(await store.book(id));
       };
       if (req.method === 'POST' && pathname === '/api/guest') {
         await body(req);
-        if (account) return send(store.book(account));
+        if (account) return send(await store.book(account));
         limited('guest:'+req.socket.remoteAddress);
-        return startSession(store.createAccount(null,null));
+        return await startSession(await store.createAccount(null,null));
       }
       if (req.method === 'POST' && ['/api/signup','/api/login'].includes(pathname)) {
         const {email, password} = await body(req);
@@ -116,24 +124,24 @@ export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqli
           fail(400,'이메일과 10자 이상의 비밀번호를 입력해 주세요.');
         }
         limited('auth:'+req.socket.remoteAddress+':'+address);
-        const existing = store.findAccount(address);
+        const existing = await store.findAccount(address);
         let id;
         if (pathname === '/api/signup') {
           if (existing) fail(409,'이미 가입한 이메일이에요. 로그인해 주세요.');
-          const guest = account && store.isGuest(account);
+          const guest = account && await store.isGuest(account);
           const salt = randomBytes(16).toString('hex');
           const digest = await derive(password,salt,64);
           const passwordHash = salt+':'+digest.toString('hex');
           try {
             if (guest) {
-              if (!store.claimGuest(account,address,passwordHash)) fail(409,'이미 계정에 연결된 레시피북이에요.');
+              if (!await store.claimGuest(account,address,passwordHash)) fail(409,'이미 계정에 연결된 레시피북이에요.');
               id = account;
             } else {
-              id = store.createAccount(address,passwordHash);
+              id = await store.createAccount(address,passwordHash);
             }
           }
           catch (error) {
-            if (store.findAccount(address)) fail(409,'이미 가입한 이메일이에요. 로그인해 주세요.');
+            if (await store.findAccount(address)) fail(409,'이미 가입한 이메일이에요. 로그인해 주세요.');
             throw error;
           }
         } else {
@@ -142,39 +150,39 @@ export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqli
           if (!timingSafeEqual(actual,Buffer.from(digest,'hex')) || !existing) fail(401,'이메일 또는 비밀번호를 확인해 주세요.');
           id = existing.id;
         }
-        return startSession(id);
+        return await startSession(id);
       }
       if (!account) fail(401,'로그인해 주세요.');
-      if (req.method === 'GET' && pathname === '/api/book') return send(store.book(account));
-      if (req.method === 'GET' && pathname === '/api/collection') return send(store.collection(account));
-      const match = /^\/api\/recipes\/([a-f0-9-]+)(\/(?:verify|cook))?$/.exec(pathname);
+      if (req.method === 'GET' && pathname === '/api/book') return send(await store.book(account));
+      if (req.method === 'GET' && pathname === '/api/collection') return send(await store.collection(account));
+      const match = /^\/api\/recipes\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})(\/(?:verify|cook))?$/.exec(pathname);
       if (match) {
-        const recipe = store.getRecipe(account,match[1]);
+        const recipe = await store.getRecipe(account,match[1]);
         if (!recipe) fail(404,'레시피를 찾을 수 없어요.');
-        if (req.method === 'GET' && !match[2]) return send({...recipe, history:store.recipeLogs(account,recipe.id)});
+        if (req.method === 'GET' && !match[2]) return send({...recipe, history:await store.recipeLogs(account,recipe.id)});
         if (req.method === 'POST' && match[2] === '/cook') {
           const data = await body(req);
           if (data.note !== undefined && (typeof data.note !== 'string' || data.note.length > 500)) fail(400,'요리 메모는 500자 이하로 입력해 주세요.');
-          store.recordCook(account,recipe.id,requestId(data.requestId),data.dish,data.note?.trim());
-          return send({history:store.recipeLogs(account,recipe.id)});
+          await store.recordCook(account,recipe.id,requestId(data.requestId),data.dish,data.note?.trim());
+          return send({history:await store.recipeLogs(account,recipe.id)});
         }
         if (req.method === 'POST' && match[2] === '/verify') {
           if (recipe.cooked) return send({awarded:0});
           const {image, confirmed} = await body(req);
           if (confirmed !== true) fail(400,'직접 만든 요리인지 확인해 주세요.');
           photo(image);
-          return send({awarded:store.awardFirstCook(account,recipe.id)});
+          return send({awarded:await store.awardFirstCook(account,recipe.id)});
         }
       }
       if (req.method === 'POST') {
         const data = await body(req);
         if (pathname === '/api/logout') {
-          store.removeSession(hash(token));
+          await store.removeSession(hash(token));
           cookie('',0);
           return send({});
         }
-        if (pathname === '/api/recipes') return send(store.saveRecipe(account,requestId(data.requestId),recipeDraft(data)));
-        if (pathname === '/api/upgrade') return send(store.upgradeBook(account,requestId(data.requestId)));
+        if (pathname === '/api/recipes') return send(await store.saveRecipe(account,requestId(data.requestId),recipeDraft(data)));
+        if (pathname === '/api/upgrade') return send(await store.upgradeBook(account,requestId(data.requestId)));
         if (pathname === '/api/extract') {
           const text = typeof data.text === 'string' ? data.text.trim() : '';
           const source = data.image ? {image:photo(data.image)} : {text};
@@ -186,9 +194,15 @@ export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqli
       }
       send({error:'페이지를 찾을 수 없어요.'},404);
     } catch (error) {
+      if (!error.status) console.error('API error:', error.code || error.name);
       if (!res.headersSent) send({error:error.status ? error.message : '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'},error.status || 500);
     }
-  });
+  };
+}
+
+export function createApp({database = process.env.RECIPE_DB || 'recipe-book.sqlite'} = {}) {
+  const store = openStore(database);
+  const server = createServer(createHandler(store));
   server.on('close', () => store.close());
   return server;
 }
