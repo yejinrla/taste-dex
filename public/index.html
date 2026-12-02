@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 레시피북</title>
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="nav"><button class="brand" id="home" type="button">나의 레시피북</button><button class="plain" type="button" id="claim" hidden>계정 만들기</button><button class="plain" type="button" id="logout" hidden>로그아웃</button></div></header>
+<main id="main" aria-busy="true"></main>
+<div id="notice" role="status"></div>
+
+<template id="auth-template">
+<section class="auth layout">
+  <div class="intro"><h1>나의 레시피북</h1><p>마음에 든 레시피를 모아두고, 직접 해 먹은 요리로 레시피북을 키워 보세요.</p></div>
+  <form class="panel stack" id="auth-form">
+    <h2>로그인</h2>
+    <label>이메일<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+    <label>비밀번호<input name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required></label>
+    <button type="submit">로그인</button>
+    <button type="button" class="plain" id="toggle-auth">이메일로 가입하기</button>
+    <button type="button" class="plain" id="guest">로그인 없이 시작</button>
+  </form>
+</section>
+</template>
+
+<template id="book-template">
+<section class="book">
+  <div class="heading"><div><h1>나의 레시피북</h1><p id="book-summary"></p></div><button id="new" type="button">레시피 추가</button></div>
+  <div class="stats panel">
+    <div><span>저장한 레시피</span><strong id="slots"></strong></div>
+    <div><span>내 포인트</span><strong id="points"></strong></div>
+    <div><span id="upgrade-hint"></span><button id="upgrade" type="button">업그레이드</button></div>
+  </div>
+  <div class="actions collection-link"><button id="open-collection" type="button">요리 도감 열기</button></div>
+  <div id="cards" class="cards"></div>
+</section>
+</template>
+
+<template id="add-template">
+<section>
+  <button class="plain back" type="button" data-home>← 레시피북</button>
+  <h1>레시피 추가</h1>
+  <p>캡처를 올리거나 텍스트를 붙여넣으세요. 캡처 분석에는 Google Gemini를 사용해요.</p>
+  <form class="panel stack narrow" id="source-form">
+    <label>캡처 이미지<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>레시피 텍스트<textarea name="text" rows="7" maxlength="20000" placeholder="요리 이름, 재료, 조리 순서가 담긴 텍스트"></textarea></label>
+    <div class="actions"><button type="submit">초안 만들기</button><button class="plain" type="button" id="manual">직접 작성</button></div>
+  </form>
+</section>
+</template>
+
+<template id="review-template">
+<section>
+  <button class="plain back" type="button" data-home>← 레시피북</button>
+  <h1>레시피 초안 검토</h1><p>원본과 비교해 내용을 고친 뒤 저장하세요.</p>
+  <div class="layout review">
+    <aside class="panel" id="source-panel"><h2>원본</h2><div id="source"></div></aside>
+    <form class="panel stack" id="review-form">
+      <h2>레시피 초안</h2>
+      <label>요리 이름<input name="title" maxlength="120" required></label>
+      <label>재료와 분량<textarea name="ingredients" rows="5" placeholder="한 줄에 재료 하나씩"></textarea></label>
+      <ul id="warnings"></ul>
+      <label>조리 순서<textarea name="steps" rows="5" placeholder="한 줄에 단계 하나씩"></textarea></label>
+      <div class="actions"><button type="submit">레시피 저장</button></div>
+    </form>
+  </div>
+</section>
+</template>
+
+<template id="recipe-template">
+<section class="narrow">
+  <button class="plain back" type="button" data-home>← 레시피북</button>
+  <div class="heading"><h1 id="recipe-title"></h1><span class="badge" id="recipe-state"></span></div>
+  <div class="panel ingredients"><h2>재료와 분량</h2><ul id="ingredients"></ul></div>
+  <div class="panel"><h2>조리 순서</h2><ol id="steps"></ol></div>
+  <form class="panel stack" id="cook-log">
+    <h2>요리 기록</h2>
+    <label>도감에 연결할 요리<select name="dish"><option value="">도감 연결 없이 기록</option></select></label>
+    <label>요리 메모 (선택)<textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <button type="submit" disabled>해 먹은 요리 기록하기</button>
+    <ul id="cook-history" hidden></ul>
+  </form>
+  <form class="panel stack" id="verify"><h2>요리 인증</h2><p>완성 사진을 갤러리에서 고르고 직접 만든 요리임을 확인하세요. 첫 인증에 10P를 받아요.</p>
+    <label>완성 사진<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <label class="confirm"><input name="confirmed" type="checkbox" required> 직접 만든 요리예요.</label>
+    <button type="submit">요리 완료</button>
+  </form>
+</section>
+</template>
+<template id="collection-template">
+<section>
+  <button class="plain back" type="button" data-home>← 레시피북</button>
+  <h1>요리 도감</h1>
+  <p id="collection-progress"></p>
+  <progress id="discovery-progress" aria-label="도감 수집률"></progress>
+  <div id="milestones" class="actions"></div>
+  <div class="collection-filters">
+    <label>요리 검색<input id="dish-search" type="search" placeholder="요리 이름"></label>
+    <label>테마<select id="dish-theme"><option value="">모든 테마</option></select></label>
+    <label>발견 상태<select id="dish-filter"><option value="">전체</option><option value="found">발견</option><option value="locked">미발견</option></select></label>
+  </div>
+  <div class="cards" id="dish-cards"></div>
+</section>
+</template>
+<template id="dish-template">
+<section class="narrow">
+  <button class="plain back" id="return-collection" type="button">← 요리 도감</button>
+  <div class="panel stack"><div id="dish-icon" class="dish-icon" aria-hidden="true"></div><h1 id="dish-title"></h1><p id="dish-description"></p></div>
+  <section class="panel"><h2>관련 레시피</h2><div class="actions" id="dish-recipes"></div></section>
+  <section class="panel"><h2>요리 기록</h2><ul id="dish-history"></ul></section>
+</section>
+</template>
+</body>
+</html>
