@@ -1,12 +1,13 @@
-:root {color-scheme: light; --paper:#f6f4eb; --white:#fffdf8; --ink:#25392f; --muted:#56665b; --green:#244e3a; --line:#deded1; --soft:#e5edde; font:16px/1.55 system-ui,sans-serif}
+:root {color-scheme: light; --app-width:440px; --paper:#f6f4eb; --white:#fffdf8; --ink:#25392f; --muted:#56665b; --green:#244e3a; --line:#deded1; --soft:#e5edde; font:16px/1.55 system-ui,sans-serif}
 * {box-sizing:border-box}
-body {margin:0;background:var(--paper);color:var(--ink);min-height:100vh}
+html {background:#e8e7de}
+body {max-width:var(--app-width);margin:0 auto;background:var(--paper);color:var(--ink);min-height:100vh}
 header {border-bottom:1px solid var(--line);background:var(--white)}
-.nav,main {max-width:1040px;margin:auto;padding-inline:clamp(18px,4vw,42px)}
+.nav,main {padding-inline:clamp(18px,4vw,20px)}
 .nav {display:flex;justify-content:space-between;align-items:center;min-height:64px}
-main {padding-block:clamp(24px,6vw,64px)}
+main {padding-block:clamp(24px,6vw,28px)}
 h1,h2,p {margin:0;overflow-wrap:anywhere}
-h1 {font-size:clamp(30px,6vw,50px);line-height:1.15;letter-spacing:-.055em}
+h1 {font-size:clamp(30px,8vw,34px);line-height:1.15;letter-spacing:-.055em}
 h2 {font-size:20px}
 p {color:var(--muted);margin-block:8px 20px}
 button,input,textarea {font:inherit}
@@ -16,21 +17,20 @@ button.plain,button.brand {background:none;color:var(--green);padding-inline:0}
 button.brand {font-size:19px;letter-spacing:-.04em}
 button.back {margin-bottom:16px}
 :focus-visible {outline:3px solid #aa7139;outline-offset:2px}
-.panel {background:var(--white);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);margin-bottom:14px;min-width:0}
+.panel {background:var(--white);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,4vw,18px);margin-bottom:14px;min-width:0}
 .stack {display:flex;flex-direction:column;gap:14px}
 .stack p {margin:0}
 label {display:grid;gap:6px;font-weight:650;min-width:0}
 input,textarea {width:100%;min-width:0;padding:10px;border:1px solid #bfc9bb;border-radius:8px;background:white;color:var(--ink)}
 textarea {resize:vertical}
-.narrow {max-width:680px}
-.layout {display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
-.auth {align-items:center;min-height:55vh}
+.layout {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
 .auth .intro p {max-width:28ch}
 .heading,.actions {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .heading {margin-bottom:16px}
 .heading p {margin-bottom:0}
 .actions {justify-content:flex-start}
-.stats {display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:16px;align-items:center;margin-block:26px}
+.stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:center;margin-block:26px}
+.stats div:last-child {grid-column:1/-1}
 .stats div {display:grid;gap:4px;justify-items:start;color:var(--muted)}
 .stats strong {font-size:26px;color:var(--ink)}
 .cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px}
@@ -43,15 +43,8 @@ textarea {resize:vertical}
 #warnings:not(:empty) {background:#fcf0d8;color:#784713;padding:12px 12px 12px 32px}
 #warnings {margin:0;border-radius:8px}
 li {overflow-wrap:anywhere}
-#notice:not(:empty) {position:fixed;bottom:16px;right:16px;left:auto;max-width:min(400px,calc(100% - 32px));padding:12px 18px;border-radius:10px;background:#263c30;color:white;box-shadow:0 4px 20px #0002}
+#notice:not(:empty) {position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(calc(var(--app-width) - 32px),calc(100% - 32px));padding:12px 18px;border-radius:10px;background:#263c30;color:white;box-shadow:0 4px 20px #0002}
 [hidden] {display:none!important}
-@media(max-width:650px) {
-  .layout {grid-template-columns:1fr;gap:8px}
-  .auth {min-height:0}
-  .stats {grid-template-columns:1fr 1fr}
-  .stats div:last-child {grid-column:1/-1}
-}
-
 .confirm {display:flex;align-items:center;gap:8px}
 .confirm input {width:auto}
 .collection-link {margin-bottom:16px}
