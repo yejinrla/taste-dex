@@ -10,7 +10,12 @@ const derive = promisify(scrypt);
 const sessionAge = 60 * 60 * 24 * 30;
 const hash = value => createHash('sha256').update(value).digest('hex');
 const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
-const assets = new Map([['/',['index.html','text/html']], ['/app.js',['app.js','text/javascript']], ['/styles.css',['styles.css','text/css']]]);
+const assets = new Map([
+  ['/',['index.html','text/html']],
+  ['/app.js',['app.js','text/javascript']],
+  ['/styles.css',['styles.css','text/css']],
+  ['/fonts/PretendardVariable.woff2',['fonts/PretendardVariable.woff2','font/woff2']],
+]);
 
 async function body(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') fail(415, '요청 형식을 확인해 주세요.');

@@ -1,4 +1,11 @@
-:root {color-scheme: light; --app-width:440px; --paper:#f6f4eb; --white:#fffdf8; --ink:#25392f; --muted:#56665b; --green:#244e3a; --line:#deded1; --soft:#e5edde; font:16px/1.55 system-ui,sans-serif}
+@font-face {
+  font-family:"Pretendard Variable";
+  src:url("/fonts/PretendardVariable.woff2") format("woff2");
+  font-weight:45 920;
+  font-display:swap;
+}
+
+:root {color-scheme: light; --app-width:440px; --paper:#f6f4eb; --white:#fffdf8; --ink:#25392f; --muted:#56665b; --green:#244e3a; --line:#deded1; --soft:#e5edde; font:16px/1.55 "Pretendard Variable",system-ui,sans-serif}
 * {box-sizing:border-box}
 html {background:#e8e7de}
 body {max-width:var(--app-width);margin:0 auto;background:var(--paper);color:var(--ink);min-height:100vh}
@@ -10,7 +17,7 @@ h1,h2,p {margin:0;overflow-wrap:anywhere}
 h1 {font-size:clamp(30px,8vw,34px);line-height:1.15;letter-spacing:-.055em}
 h2 {font-size:20px}
 p {color:var(--muted);margin-block:8px 20px}
-button,input,textarea {font:inherit}
+button,input,textarea,select,input::file-selector-button {font:inherit}
 button {cursor:pointer;border:1px solid transparent;border-radius:10px;padding:10px 15px;background:var(--green);color:white;font-weight:700}
 button:disabled {cursor:default;background:#e7eadf;color:#5c695e}
 button.plain,button.brand {background:none;color:var(--green);padding-inline:0}
@@ -44,7 +51,7 @@ li {overflow-wrap:anywhere}
 .confirm {display:flex;align-items:center;gap:8px}
 .confirm input {width:auto}
 .collection-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:20px 0}
-select {font:inherit;padding:10px;border:1px solid #bfc9bb;border-radius:8px;background:white;color:var(--ink);width:100%}
+select {padding:10px;border:1px solid #bfc9bb;border-radius:8px;background:white;color:var(--ink);width:100%}
 #discovery-progress {width:100%;accent-color:var(--green)}
 #milestones {margin:12px 0}
 .dish-card {background:#fffaf0}
