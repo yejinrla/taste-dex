@@ -8,12 +8,29 @@
 <script type="module" src="/app.js"></script>
 </head>
 <body>
-<header><div class="nav"><button class="brand" id="home" type="button">나의 레시피북</button><button class="plain" type="button" id="claim" hidden>계정 만들기</button><button class="plain" type="button" id="logout" hidden>로그아웃</button></div></header>
+<header><div class="nav"><button class="brand" id="home" type="button">나의 레시피북</button></div></header>
 <main id="main" aria-busy="true"></main>
 <nav class="bottom-nav" aria-label="주 메뉴" hidden>
-  <button type="button" data-nav="book">레시피북</button>
-  <button type="button" data-nav="add">레시피 추가</button>
-  <button type="button" data-nav="collection">도감</button>
+  <button type="button" data-nav="collection">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4m8-4v4m-5 4h4l-3 6"/></svg>
+    <span>요리 도감</span>
+  </button>
+  <button type="button" data-nav="book">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/></svg>
+    <span>레시피북</span>
+  </button>
+  <button type="button" data-nav="add">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+    <span>추가</span>
+  </button>
+  <button type="button" data-nav="points">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 3 2.1 5.9L18 11l-5.9 2.1L10 19l-2.1-5.9L2 11l5.9-2.1L10 3Zm9-1v6m-3-3h6"/></svg>
+    <span>포인트</span>
+  </button>
+  <button type="button" data-nav="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>
+    <span>설정</span>
+  </button>
 </nav>
 <div id="notice" role="status"></div>
 
@@ -34,12 +51,38 @@
 <template id="book-template">
 <section class="book">
   <div class="heading"><div><h1>나의 레시피북</h1><p id="book-summary"></p></div><button id="new" type="button">레시피 추가</button></div>
+  <div data-book-stats></div>
+  <div id="cards" class="cards"></div>
+</section>
+</template>
+
+<template id="points-template">
+<section>
+  <h1>포인트</h1>
+  <p>요리를 처음 인증하면 10P를 받아요. 30P로 레시피 저장 칸을 5개 늘릴 수 있어요.</p>
+  <div data-book-stats></div>
+</section>
+</template>
+
+<template id="stats-template">
   <div class="stats panel">
     <div><span>저장한 레시피</span><strong id="slots"></strong></div>
     <div><span>내 포인트</span><strong id="points"></strong></div>
     <div><span id="upgrade-hint"></span><button id="upgrade" type="button">업그레이드</button></div>
   </div>
-  <div id="cards" class="cards"></div>
+</template>
+
+<template id="settings-template">
+<section>
+  <h1>설정</h1>
+  <div class="panel stack">
+    <h2>계정</h2>
+    <p id="account-status"></p>
+    <div class="actions">
+      <button type="button" id="claim" hidden>계정 만들기</button>
+      <button type="button" id="logout" hidden>로그아웃</button>
+    </div>
+  </div>
 </section>
 </template>
 

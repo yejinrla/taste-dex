@@ -51,9 +51,12 @@ select {font:inherit;padding:10px;border:1px solid #bfc9bb;border-radius:8px;bac
 .dish-icon {font-size:42px;line-height:1.25}
 .dish-icon.locked {filter:brightness(0);opacity:.35}
 
-.bottom-nav {position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,var(--app-width));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:var(--white);border-top:1px solid var(--line)}
-.bottom-nav button {min-height:48px;padding:6px 4px;background:transparent;color:var(--muted);font-size:14px;line-height:1.2}
-.bottom-nav button[aria-current="page"] {background:var(--soft);color:var(--green)}
+.bottom-nav {position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,var(--app-width));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#fffcfb;border-top:1px solid #eee7e3}
+.bottom-nav button {display:grid;justify-items:center;align-content:center;gap:4px;min-height:52px;padding:4px 2px;background:transparent;color:#706a6e;font-size:12px;line-height:1.2}
+.bottom-nav svg {width:24px;height:24px}
+.bottom-nav [data-nav="add"] svg {width:28px;height:28px}
+.bottom-nav [data-nav="add"]:not([aria-current]) svg {color:#211d21}
+.bottom-nav button[aria-current="page"] {color:#ac4e2a}
 .bottom-nav button[aria-busy="true"] {opacity:.65}
 .has-bottom-nav main {padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .has-bottom-nav #notice:not(:empty) {bottom:calc(76px + env(safe-area-inset-bottom));z-index:3}

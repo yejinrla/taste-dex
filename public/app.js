@@ -1,8 +1,6 @@
 const select = (selector, root = document) => root.querySelector(selector);
 const main = select('#main');
 const notice = select('#notice');
-const logout = select('#logout');
-const claim = select('#claim');
 const navigation = select('.bottom-nav');
 const navButtons = [...navigation.querySelectorAll('button')];
 let viewVersion = 0;
@@ -43,7 +41,7 @@ async function act(button, work) {
 
 function view(name) {
   viewVersion++;
-  const current = {book:'book',recipe:'book',add:'add',collection:'collection',dish:'collection'}[name];
+  const current = {book:'book',recipe:'book',add:'add',collection:'collection',dish:'collection',points:'points',settings:'settings'}[name];
   navigation.hidden = !book || !current;
   document.body.classList.toggle('has-bottom-nav', !navigation.hidden);
   for (const button of navButtons) {
@@ -53,8 +51,6 @@ function view(name) {
   window.scrollTo(0,0);
   main.replaceChildren(select('#'+name+'-template').content.cloneNode(true));
   main.removeAttribute('aria-busy');
-  logout.hidden = !book || book.guest;
-  claim.hidden = !book?.guest || name === 'auth';
   select('[data-home]',main)?.addEventListener('click', showBook);
 }
 
@@ -72,11 +68,11 @@ function showAuth(claimGuest = false) {
   }
   update();
   if (claimGuest) {
-    toggle.textContent = '레시피북으로 돌아가기';
+    toggle.textContent = '설정으로 돌아가기';
     guest.hidden = true;
   }
   toggle.addEventListener('click', () => {
-    if (claimGuest) return showBook();
+    if (claimGuest) return showSettings();
     signup = !signup;
     update();
   });
@@ -94,10 +90,8 @@ function showAuth(claimGuest = false) {
   });
 }
 
-function showBook() {
-  if (!book) return showAuth();
-  view('book');
-  select('#book-summary').textContent = book.recipes.filter(recipe => recipe.cooked).length + '가지 요리를 해 먹었어요.';
+function renderBookStats() {
+  select('[data-book-stats]').replaceChildren(select('#stats-template').content.cloneNode(true));
   select('#slots').textContent = book.recipes.length + ' / ' + book.capacity + '칸';
   select('#points').textContent = book.points + 'P';
   select('#upgrade-hint').textContent = book.points < 30 ? '5칸 확장까지 ' + (30-book.points) + 'P' : '30P로 저장 칸 5개 열기';
@@ -110,9 +104,39 @@ function showBook() {
     if (version !== sessionVersion) return;
     book = updated;
     upgradeId = undefined;
-    if (upgrade.isConnected) showBook();
+    if (select('[data-book-stats]')) renderBookStats();
     tell('저장 칸이 5개 늘어났어요.');
   }));
+}
+
+function showPoints() {
+  view('points');
+  renderBookStats();
+}
+
+function showSettings() {
+  view('settings');
+  const claim = select('#claim');
+  const logout = select('#logout');
+  select('#account-status').textContent = book.guest
+    ? '게스트로 사용 중이에요. 계정을 만들면 다른 기기에서도 레시피북을 열 수 있어요.'
+    : '로그인한 계정에 레시피북을 저장하고 있어요.';
+  claim.hidden = !book.guest;
+  logout.hidden = book.guest;
+  claim.addEventListener('click', () => showAuth(true));
+  logout.addEventListener('click', () => act(logout, async () => {
+    await api('logout',{});
+    sessionVersion++;
+    book = pending = upgradeId = undefined;
+    showAuth();
+  }));
+}
+
+function showBook() {
+  if (!book) return showAuth();
+  view('book');
+  select('#book-summary').textContent = book.recipes.filter(recipe => recipe.cooked).length + '가지 요리를 해 먹었어요.';
+  renderBookStats();
   const add = select('#new');
   add.textContent = pending ? '초안 이어서 작성' : '레시피 추가';
   add.addEventListener('click', showAdd);
@@ -394,18 +418,12 @@ for (const button of navButtons) {
       showAdd();
     }
     if (button.dataset.nav === 'collection') act(button, openCollection);
+    if (button.dataset.nav === 'points') showPoints();
+    if (button.dataset.nav === 'settings') showSettings();
   });
 }
 
 select('#home').addEventListener('click', showBook);
-claim.addEventListener('click', () => showAuth(true));
-logout.addEventListener('click', () => act(logout, async () => {
-  await api('logout',{});
-  sessionVersion++;
-  book = pending = upgradeId = undefined;
-  showAuth();
-}));
-
 try {
   book = await api('book');
   showBook();
